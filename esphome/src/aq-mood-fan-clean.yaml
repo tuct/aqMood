@@ -1,0 +1,135 @@
+# SEN6x fan auto cleaning.
+# Stores the time of the last cleaning and starts a cleaning when the
+# configured interval has passed. Needs a time source, so it is only
+# included in the Home Assistant variants.
+
+time:
+  - platform: homeassistant
+    id: ${id_prefix}_time
+    on_time_sync:
+      then:
+        - lambda: id(${id_prefix}_time_synced) = true;
+        - script.execute: ${id_prefix}_fan_clean_check
+
+globals:
+  # Unix timestamp of the last fan cleaning, 0 = unknown
+  - id: ${id_prefix}_last_fan_clean
+    type: uint32_t
+    restore_value: yes
+    initial_value: '0'
+  # Only trust the clock after Home Assistant synced it in this boot.
+  # After an OTA reboot the ESP32 keeps its old system time.
+  - id: ${id_prefix}_time_synced
+    type: bool
+    restore_value: no
+    initial_value: 'false'
+
+script:
+  - id: ${id_prefix}_fan_clean
+    mode: single
+    then:
+      - logger.log: "Starting SEN6x fan cleaning"
+      # The sensor only accepts fan cleaning in idle mode
+      - sen6x.stop_measurement: sen54
+      - delay: 2s
+      - sen6x.start_fan_cleaning: sen54
+      - delay: 12s
+      - sen6x.start_measurement: sen54
+      - lambda: |-
+          auto now = id(${id_prefix}_time).now();
+          if (id(${id_prefix}_time_synced) && now.is_valid()) {
+            id(${id_prefix}_last_fan_clean) = (uint32_t) now.timestamp;
+          }
+      - script.execute: ${id_prefix}_fan_clean_sensors_update
+
+  - id: ${id_prefix}_fan_clean_sensors_update
+    mode: queued
+    then:
+      - component.update: ${id_prefix}_last_fan_clean_sensor
+      - component.update: ${id_prefix}_next_fan_clean_sensor
+
+  - id: ${id_prefix}_fan_clean_check
+    mode: single
+    then:
+      - if:
+          condition:
+            lambda: |-
+              auto now = id(${id_prefix}_time).now();
+              float days = id(${id_prefix}_fan_clean_interval).state;
+              if (!id(${id_prefix}_time_synced) || !now.is_valid() || std::isnan(days) || days < 1.0f) {
+                ESP_LOGD("fan_clean", "Check skipped: time synced %d, days %.0f", id(${id_prefix}_time_synced), days);
+                return false;
+              }
+              uint32_t now_s = (uint32_t) now.timestamp;
+              uint32_t last = id(${id_prefix}_last_fan_clean);
+              if (last == 0 || last > now_s) {
+                // No valid last cleaning yet: start counting from now
+                ESP_LOGI("fan_clean", "No valid last cleaning (%u), counting from now (%u)", last, now_s);
+                id(${id_prefix}_last_fan_clean) = now_s;
+                return false;
+              }
+              uint32_t interval_s = (uint32_t) days * 86400U;
+              uint32_t elapsed_s = now_s - last;
+              ESP_LOGD("fan_clean", "Last cleaning %u h ago, interval %u h", elapsed_s / 3600U, interval_s / 3600U);
+              return elapsed_s >= interval_s;
+          then:
+            - script.execute: ${id_prefix}_fan_clean
+          else:
+            - script.execute: ${id_prefix}_fan_clean_sensors_update
+
+interval:
+  - interval: 1h
+    then:
+      - script.execute: ${id_prefix}_fan_clean_check
+
+sensor:
+  - platform: template
+    name: "Last fan cleaning - ${name}"
+    id: ${id_prefix}_last_fan_clean_sensor
+    device_class: timestamp
+    entity_category: diagnostic
+    update_interval: 1h
+    lambda: |-
+      uint32_t last = id(${id_prefix}_last_fan_clean);
+      if (last == 0) {
+        return NAN;
+      }
+      return (float) last;
+
+  - platform: template
+    name: "Next fan cleaning - ${name}"
+    id: ${id_prefix}_next_fan_clean_sensor
+    device_class: timestamp
+    entity_category: diagnostic
+    update_interval: 1h
+    lambda: |-
+      uint32_t last = id(${id_prefix}_last_fan_clean);
+      if (last == 0) {
+        return NAN;
+      }
+      return (float) last + id(${id_prefix}_fan_clean_interval).state * 86400.0f;
+
+number:
+  - platform: template
+    name: "Fan cleaning interval - ${name}"
+    id: ${id_prefix}_fan_clean_interval
+    entity_category: config
+    unit_of_measurement: d
+    optimistic: true
+    min_value: 1
+    max_value: 30
+    step: 1
+    restore_value: true
+    initial_value: 7
+    on_value:
+      then:
+        # Recalculate the next cleaning, and clean now if a shorter interval is already due
+        - script.execute: ${id_prefix}_fan_clean_check
+
+button:
+  - platform: template
+    name: "Start fan cleaning - ${name}"
+    id: ${id_prefix}_fan_clean_button
+    entity_category: config
+    on_press:
+      - script.execute: ${id_prefix}_fan_clean

@@ -46,6 +46,8 @@ substitutions:
 # check for your settings, or comment to dissable wifi/home assistant support!  
 packages:
   wifi: !include src/aq-mood-home-assistant.yaml
+  # SEN6x fan auto cleaning, needs the Home Assistant time
+  fan_clean: !include src/aq-mood-fan-clean.yaml
 
 # This loads the aq mood implementation
 <<: !include src/aq-mood-base-s3.yaml

@@ -1,0 +1,11 @@
+# aqMood wall version (ESP32-C3).
+# The wall version uses the same PCB and firmware as aq-mood-c3.yaml.
+# Make a copy of this file for each device, for example aq-mood-c3-wall-kitchen.yaml.
+# Git ignores files that start with "aq-mood-c3-wall-".
+packages:
+  c3: !include aq-mood-c3.yaml
+substitutions:
+  id_prefix: aq_mood_c3_wall
+  node_name: mista-aq-mood-c3-wall
+  name: AQMood - Wall
+  led_brightness: '0.20' # 0.0 to 1.0 argb led brightness on turn on via touch long press
