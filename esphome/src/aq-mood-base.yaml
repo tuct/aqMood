@@ -6,13 +6,6 @@ logger:
 #  level: VERBOSE
 
 
-external_components:
-#  - source: tos_components/components
-  - source:
-      type: git
-      url: https://github.com/tuct/esphome_external_components
-      ref: main  
-    refresh: 1800s
 i2c:
   sda: ${pin_sda}
   scl: ${pin_scl}
@@ -32,21 +25,21 @@ font:
     size: 12
     bpp: 4
     glyphs: [
-       "µ","³","/","°",".","%",P,M,I,E,G,U,V,O,C,d,g,m,p,h,c,n,l,t,a,e,x,o,v,r,y,i,s,"0","1","2","5"
+       "µ","³","/","°",".","%",N,P,M,I,E,G,U,V,O,C,X,d,g,m,p,h,c,n,l,t,a,e,x,o,v,r,y,i,s,"0","1","2","5"
       ]
   - file: "gfonts://Rubik@500"
     id: font_label_labels_bold
     size: 13
     bpp: 4
     glyphs: [
-       "µ","³","/","°",".","%",P,M,I,E,G,U,V,O,C,d,g,m,p,h,c,n,l,t,a,e,x,o,v,r,y,i,s,"0","1","2","5"
+       "µ","³","/","°",".","%",N,P,M,I,E,G,U,V,O,C,X,d,g,m,p,h,c,n,l,t,a,e,x,o,v,r,y,i,s,"0","1","2","5"
       ]
   - file: "gfonts://Rubik@500"
     id: font_label_labels_bolder
     size: 15
     bpp: 4
     glyphs: [
-       "µ","³","/","°",".","%",P,M,I,E,G,U,V,O,C,d,g,m,p,h,c,n,l,t,a,e,x,o,v,r,y,i,s,"0","1","2","5"," ","4"
+       "µ","³","/","°",".","%",N,P,M,I,E,G,U,V,O,C,X,d,g,m,p,h,c,n,l,t,a,e,x,o,v,r,y,i,s,"0","1","2","5"," ","4"
       ]
   - file: "gfonts://Rubik@500"
     id: font_label_labels_big
@@ -106,7 +99,11 @@ display:
     reset_pin: ${pin_reset} 
     cs_pin: ${pin_cs} 
     dc_pin: ${pin_dc} 
-    rotation: 180
+    # 180 degree rotation in hardware ('rotation' is not compatible with LVGL)
+    transform:
+      swap_xy: false
+      mirror_x: true
+      mirror_y: true
     invert_colors: false
     auto_clear_enabled: false
     #update_interval: 250ms
@@ -126,8 +123,8 @@ script:
       - select.set:
           id: ${id_prefix}_screen_select
           option: !lambda |-
-            auto last = id(${id_prefix}_screen_select).state.c_str();
-            if(last)return last;
+            auto last = id(${id_prefix}_screen_select).current_option();
+            if(!last.empty())return last.c_str();
             return "Emojis - Overview";
 
 lvgl:
@@ -284,8 +281,33 @@ lvgl:
               pad_column: 0
             widgets:
               - obj:
-                  grid_cell_row_pos: 1
+                  grid_cell_row_pos: 0
                   grid_cell_column_pos: 0
+                  grid_cell_x_align: CENTER
+                  grid_cell_y_align: CENTER
+                  grid_cell_column_span: 1
+                  align: CENTER
+                  width: 64
+                  height: 80
+                  scrollbar_mode: "OFF"
+                  styles: 
+                    - default_obj
+                    - cat_label_top   
+                  widgets:               
+                    - label:
+                        align: TOP_MID
+                        id: lbl_emoji_top_leftn
+                        recolor: true
+                        text_font: font_emoji_small
+                        text: "#FDFD00 🙄#"
+                    - label:
+                        align: BOTTOM_MID
+                        text: "PM 2.5"  
+                        styles: 
+                          - cat_label_text
+              - obj:
+                  grid_cell_row_pos: 0
+                  grid_cell_column_pos: 1
                   grid_cell_x_align: CENTER
                   grid_cell_y_align: CENTER
                   align: CENTER
@@ -298,13 +320,36 @@ lvgl:
                   widgets:
                     - label:
                         align: TOP_MID
-                        id: lbl_emoji_top_left
+                        id: lbl_emoji_top_rightn
                         recolor: true
                         text_font: font_emoji_small
                         text: "#FF0000 🤬#"                 
                     - label:
                         align: BOTTOM_MID
                         text: "VOC"  
+                        styles: cat_label_text     
+              - obj:
+                  grid_cell_row_pos: 1
+                  grid_cell_column_pos: 0
+                  grid_cell_x_align: CENTER
+                  grid_cell_y_align: CENTER
+                  align: CENTER
+                  width: 64
+                  height: 80
+                  scrollbar_mode: "OFF"
+                  styles: 
+                    - default_obj
+                    - cat_label      
+                  widgets:                        
+                    - label:
+                        align: TOP_MID
+                        id: lbl_emoji_bottom_leftn
+                        recolor: true
+                        text_font: font_emoji_small 
+                        text: "#FF0000 😡#"   
+                    - label:
+                        align: BOTTOM_MID
+                        text: "CO2"  
                         styles: cat_label_text     
               - obj:
                   grid_cell_row_pos: 1
@@ -321,40 +366,15 @@ lvgl:
                   widgets:                        
                     - label:
                         align: TOP_MID
-                        id: lbl_emoji_top_right
+                        id: lbl_emoji_bottom_rightn
                         recolor: true
                         text_font: font_emoji_small 
                         text: "#FF0000 😡#"   
                     - label:
                         align: BOTTOM_MID
-                        text: "CO2"  
+                        text: "NOX"  
                         styles: cat_label_text     
-              - obj:
-                  grid_cell_row_pos: 0
-                  grid_cell_column_pos: 0
-                  grid_cell_x_align: CENTER
-                  grid_cell_y_align: CENTER
-                  grid_cell_column_span: 2
-                  align: CENTER
-                  width: 128
-                  height: 90
-                  scrollbar_mode: "OFF"
-                  styles: 
-                    - default_obj
-                    - cat_label_top   
-                  widgets:               
-                    - label:
-                        align: CENTER
-                        id: lbl_emoji_top
-                        recolor: true
-                        text_font: font_emoji_small
-                        text: "#FDFD00 🙄#"
-                    - label:
-                        align: BOTTOM_MID
-                        text: "PM 2.5"  
-                        styles: 
-                          - cat_label_text
-                          - cat_label_text_top          
+      
     - id: aq_details_particles
       bg_color: 0x000000
       widgets:
@@ -1302,53 +1322,63 @@ sensor:
         - lvgl.label.update:
             id: lbl_emoji_text
             text: !lambda |-
-              auto x = id(${id_prefix}_air_quality_idx).get_state();
-              if(x==0){return "#${color_excellent} Excellent#";}
-              if(x==1){return "#${color_good} Good#";}
-              if(x==2){return "#${color_moderate} Moderate#";}
-              if(x==3){return "#${color_poor} Poor#";}
-              if(x==4){return "#${color_unhealthy} Unhealthy#";}
+              auto xS = id(${id_prefix}_air_quality_idx).get_state();
+              if(xS==0){return "#${color_excellent} Excellent#";}
+              if(xS==1){return "#${color_good} Good#";}
+              if(xS==2){return "#${color_moderate} Moderate#";}
+              if(xS==3){return "#${color_poor} Poor#";}
+              if(xS==4){return "#${color_unhealthy} Unhealthy#";}
               return "let me think";
         - lvgl.label.update:
             id: lbl_emoji
             text: !lambda |-
-              auto x = id(${id_prefix}_air_quality_idx).get_state();
-              if(x==0){return "#${color_excellent} 😀#";}
-              if(x==1){return "#${color_good} 😏#";}
-              if(x==2){return "#${color_moderate} 🙄#";}
-              if(x==3){return "#${color_poor} 😡#";}
-              if(x==4){return "#${color_unhealthy} 🤬#";} 
+              auto xS = id(${id_prefix}_air_quality_idx).get_state();
+              if(xS==0){return "#${color_excellent} 😀#";}
+              if(xS==1){return "#${color_good} 😏#";}
+              if(xS==2){return "#${color_moderate} 🙄#";}
+              if(xS==3){return "#${color_poor} 😡#";}
+              if(xS==4){return "#${color_unhealthy} 🤬#";} 
               return "💬";
         # emojis details
         - lvgl.label.update:
-            id: lbl_emoji_top
+            id: lbl_emoji_top_leftn
             text: !lambda |-
-              auto x = id(${id_prefix}_air_quality_idx_pm).get_state();
-              if(x==0){return "#${color_excellent} 😀#";}
-              if(x==1){return "#${color_good} 😏#";}
-              if(x==2){return "#${color_moderate} 🙄#";}
-              if(x==3){return "#${color_poor} 😡#";}
-              if(x==4){return "#${color_unhealthy} 🤬#";} 
+              auto xS = id(${id_prefix}_air_quality_idx_pm).get_state();
+              if(xS==0){return "#${color_excellent} 😀#";}
+              if(xS==1){return "#${color_good} 😏#";}
+              if(xS==2){return "#${color_moderate} 🙄#";}
+              if(xS==3){return "#${color_poor} 😡#";}
+              if(xS==4){return "#${color_unhealthy} 🤬#";} 
               return "💬";
         - lvgl.label.update:
-            id: lbl_emoji_top_left 
+            id: lbl_emoji_top_rightn 
             text: !lambda |-
-              auto x = id(${id_prefix}_air_quality_idx_voc).get_state();
-              if(x==0){return "#${color_excellent} 😀#";}
-              if(x==1){return "#${color_good} 😏#";}
-              if(x==2){return "#${color_moderate} 🙄#";}
-              if(x==3){return "#${color_poor} 😡#";}
-              if(x==4){return "#${color_unhealthy} 🤬#";} 
+              auto xS = id(${id_prefix}_air_quality_idx_voc).get_state();
+              if(xS==0){return "#${color_excellent} 😀#";}
+              if(xS==1){return "#${color_good} 😏#";}
+              if(xS==2){return "#${color_moderate} 🙄#";}
+              if(xS==3){return "#${color_poor} 😡#";}
+              if(xS==4){return "#${color_unhealthy} 🤬#";} 
               return "💬";
         - lvgl.label.update:
-            id: lbl_emoji_top_right
+            id: lbl_emoji_bottom_leftn
             text: !lambda |-
-              auto x = id(${id_prefix}_air_quality_idx_co2).get_state();
-              if(x==0){return "#${color_excellent} 😀#";}
-              if(x==1){return "#${color_good} 😏#";}
-              if(x==2){return "#${color_moderate} 🙄#";}
-              if(x==3){return "#${color_poor} 😡#";}
-              if(x==4){return "#${color_unhealthy} 🤬#";} 
+              auto xS = id(${id_prefix}_air_quality_idx_co2).get_state();
+              if(xS==0){return "#${color_excellent} 😀#";}
+              if(xS==1){return "#${color_good} 😏#";}
+              if(xS==2){return "#${color_moderate} 🙄#";}
+              if(xS==3){return "#${color_poor} 😡#";}
+              if(xS==4){return "#${color_unhealthy} 🤬#";} 
+              return "💬";
+        - lvgl.label.update:
+            id: lbl_emoji_bottom_rightn
+            text: !lambda |-
+              auto xS = id(${id_prefix}_air_quality_idx_nox).get_state();
+              if(xS==0){return "#${color_excellent} 😀#";}
+              if(xS==1){return "#${color_good} 😏#";}
+              if(xS==2){return "#${color_moderate} 🙄#";}
+              if(xS==3){return "#${color_poor} 😡#";}
+              if(xS==4){return "#${color_unhealthy} 🤬#";} 
               return "💬";
   - platform: sen6x
     id: sen54
@@ -1418,7 +1448,7 @@ sensor:
               text:
                 format: "%.0f"
                 args: [ 'x' ]
-    nox:
+    nox_index:
       name: "NOX ${node_name}"
       id: ${id_prefix}_nox
       accuracy_decimals: 1
@@ -1434,7 +1464,7 @@ sensor:
       accuracy_decimals: 1
       id: ${id_prefix}_temperature_top
       filters:
-        - offset: -4.0
+        - offset: -1.5
         - sliding_window_moving_average:
             window_size: 15
             send_every: 3
@@ -1456,7 +1486,7 @@ sensor:
               text:
                 format: "%.1f"
                 args: [ 'x' ]
-    voc:
+    voc_index:
       name: "VOC ${node_name}"
       id: ${id_prefix}_voc
       algorithm_tuning:
@@ -1481,7 +1511,6 @@ sensor:
       offset: 0
       normalized_offset_slope: 0
       time_constant: 0
-    store_baseline: true
     update_interval: 10s
 
 output:  
@@ -1497,9 +1526,9 @@ light:
   - platform: esp32_rmt_led_strip
     chipset: WS2812
     pin: ${pin_argb}
-    num_leds: 13
+    num_leds: 4
     rgb_order: GRB
-    rmt_channel: 0
+    #rmt_channel: 0
     restore_mode: ALWAYS_OFF
     id: ${id_prefix}_status_light
     effects:
@@ -1508,16 +1537,16 @@ light:
         update_interval: 200ms
         lambda: |-
 
-          auto idx = id(${id_prefix}_air_quality_idx).state;
-          auto selectColorIdx = Color(0, 0, 50);
-          if(idx==0){selectColorIdx = Color(0, 255, 0);}
-          if(idx==1){selectColorIdx = Color(128, 255, 0);}
-          if(idx==2){selectColorIdx = Color(255, 255, 0);}
-          if(idx==3){selectColorIdx = Color(255, 128, 0);}
-          if(idx==4){selectColorIdx = Color(255, 0, 0);}
-          it.range(3,4) = selectColorIdx;
+          //auto idx = id(${id_prefix}_air_quality_idx).state;
+          //auto selectColorIdx = Color(0, 0, 50);
+          //if(idx==0){selectColorIdx = Color(0, 255, 0);}
+          //if(idx==1){selectColorIdx = Color(128, 255, 0);}
+          //if(idx==2){selectColorIdx = Color(255, 255, 0);}
+          //if(idx==3){selectColorIdx = Color(255, 128, 0);}
+          //if(idx==4){selectColorIdx = Color(255, 0, 0);}
+          //it.range(3,4) = selectColorIdx;
 
-          //pm 0-2 and 4-6
+          //pm 2.5 
           auto pm = id(${id_prefix}_air_quality_idx_pm).state;
           auto selectColor = Color(0, 0, 50);
           if(pm==0){selectColor = Color(0, 255, 0);}
@@ -1525,10 +1554,10 @@ light:
           if(pm==2){selectColor = Color(255, 255, 0);}
           if(pm==3){selectColor = Color(255, 128, 0);}
           if(pm==4){selectColor = Color(255, 0, 0);}
-          it.range(0,3) = selectColor;
-          it.range(4,7) = selectColor;
+          it.range(0,1) = selectColor;
 
-          //voc, 1/2 to 3/4 of leds
+
+          //voc, 
           auto voc = id(${id_prefix}_air_quality_idx_voc).state;
           auto selectColorVoc = Color(0, 0, 50);
           if(voc==0){selectColorVoc = Color(0, 255, 0);}
@@ -1536,9 +1565,9 @@ light:
           if(voc==2){selectColorVoc = Color(255, 255, 0);}
           if(voc==3){selectColorVoc = Color(255, 128, 0);}
           if(voc==4){selectColorVoc = Color(255, 0, 0);}
-          it.range(7,10) = selectColorVoc;
+          it.range(1,2) = selectColorVoc;
 
-          //co2, last 1/4 of leds
+          //co2, 
           auto co2 = id(${id_prefix}_air_quality_idx_co2).state;
           auto selectColorCo2 = Color(0, 0, 50);
           if(co2==0){selectColorCo2 = Color(0, 255, 0);}
@@ -1546,7 +1575,17 @@ light:
           if(co2==2){selectColorCo2 = Color(255, 255, 0);}
           if(co2==3){selectColorCo2 = Color(255, 128, 0);}
           if(co2==4){selectColorCo2 = Color(255, 0, 0);}
-          it.range(10,13) = selectColorCo2;
+          it.range(2,3) = selectColorCo2;
+
+          //nox
+          auto nox = id(${id_prefix}_air_quality_idx_nox).state;
+          auto selectColorNox = Color(0, 0, 50);
+          if(nox==0){selectColorNox = Color(0, 255, 0);}
+          if(nox==1){selectColorNox = Color(128, 255, 0);}
+          if(nox==2){selectColorNox = Color(255, 255, 0);}
+          if(nox==3){selectColorNox = Color(255, 128, 0);}
+          if(nox==4){selectColorNox = Color(255, 0, 0);}
+          it.range(3,4) = selectColorNox;
 binary_sensor:
   - platform: gpio
     pin: 
@@ -1596,7 +1635,7 @@ select:
         - if:
             condition:  
               lambda: |-
-                return strcmp(id(${id_prefix}_screen_select).state.c_str(),"Emojis - Overview") == 0;
+                return strcmp(id(${id_prefix}_screen_select).current_option().c_str(),"Emojis - Overview") == 0;
             then:
               #need to turn on lighs 
               - light.turn_on: ${id_prefix}_lcd_backlight
@@ -1607,7 +1646,7 @@ select:
         - if:
             condition:  
                 lambda: |-
-                  return strcmp(id(${id_prefix}_screen_select).state.c_str(),"Emojis - PM 2.5, VOC, CO2") == 0;
+                  return strcmp(id(${id_prefix}_screen_select).current_option().c_str(),"Emojis - PM 2.5, VOC, CO2") == 0;
             then:
               - light.turn_on: ${id_prefix}_lcd_backlight
               - lvgl.page.show:
@@ -1617,7 +1656,7 @@ select:
         - if:
             condition:  
                 lambda: |-
-                  return strcmp(id(${id_prefix}_screen_select).state.c_str(),"Particles") == 0;
+                  return strcmp(id(${id_prefix}_screen_select).current_option().c_str(),"Particles") == 0;
             then:
               - light.turn_on: ${id_prefix}_lcd_backlight
               - lvgl.page.show:
@@ -1627,7 +1666,7 @@ select:
         - if:
             condition:  
                 lambda: |-
-                  return strcmp(id(${id_prefix}_screen_select).state.c_str(),"PM 2.5, CO2, VOC") == 0;
+                  return strcmp(id(${id_prefix}_screen_select).current_option().c_str(),"PM 2.5, CO2, VOC") == 0;
             then:
               - light.turn_on: ${id_prefix}_lcd_backlight
               - lvgl.page.show:
@@ -1637,7 +1676,7 @@ select:
         - if:
             condition:  
                 lambda: |-
-                  return strcmp(id(${id_prefix}_screen_select).state.c_str(),"Temperature, Humidity, NOX") == 0;
+                  return strcmp(id(${id_prefix}_screen_select).current_option().c_str(),"Temperature, Humidity, NOX") == 0;
             then:
               - light.turn_on: ${id_prefix}_lcd_backlight
               - lvgl.page.show:
@@ -1647,7 +1686,7 @@ select:
         - if:
             condition:  
                 lambda: |-
-                  return strcmp(id(${id_prefix}_screen_select).state.c_str(),"Display off") == 0;
+                  return strcmp(id(${id_prefix}_screen_select).current_option().c_str(),"Display off") == 0;
             then:
               - light.turn_off: ${id_prefix}_lcd_backlight
 
@@ -1658,9 +1697,9 @@ number:
     optimistic: true
     min_value: 0
     max_value: 1
-    step: 0.25
+    step: 0.10
     restore_value: true
-    initial_value: 0.75
+    initial_value: ${led_brightness}
     set_action:
       then:
         - logger.log:
